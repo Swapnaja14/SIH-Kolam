@@ -1,87 +1,81 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useState, useContext } from "react";
+import { ShopContext } from "../context/ShopContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGoogle } from "@fortawesome/free-brands-svg-icons";
 import kolamImg from "../assets/kolam.png";
 import kolam2 from "../assets/kolam3.png";
+import { toast } from "react-toastify";
 
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(false);
-  const [fullName, setFullName] = useState("");
+  const [isLogin, setIsLogin] = useState(true);
+  const [fullname, setFullname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [user, setUser] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // Check if JWT exists in localStorage on mount
-  useEffect(() => {
-    const token = localStorage.getItem("jwt");
-    if (token) fetchCurrentUser(token);
-  }, []);
-
-  const fetchCurrentUser = async (token) => {
-    try {
-      const userRes = await axios.get("http://localhost:8000/user/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setUser(userRes.data);
-      setIsLogin(true);
-    } catch (err) {
-      console.error(err.response?.data || err.message);
-      localStorage.removeItem("jwt");
-    }
-  };
+  const { login, register, user } = useContext(ShopContext);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
+
     try {
-      if (!isLogin) {
-        // REGISTER
-        const res = await axios.post("http://localhost:8000/user/signup", {
-          fullname: fullName,
-          email,
-          password,
-        });
-        console.log("User registered:", res.data);
-        alert("Registered successfully! Please login.");
-        setIsLogin(true);
-        setFullName("");
-        setPassword("");
-        setEmail("");
+      let result;
+
+      if (isLogin) {
+        result = await login(email, password);
+        if (result.success) {
+          toast.success("Login Successful!");
+        } else {
+          toast.error(result.error || "Invalid credentials");
+          // yaha par ek bug h - toast notification less than a sec ke liye aata h and gayab ho jata h
+        }
       } else {
-        // LOGIN
-        const res = await axios.post(
-          "http://localhost:8000/user/signin",
-          new URLSearchParams({ username: email, password }),
-          { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-        );
-        console.log("Logged in:", res.data);
-
-        // Store JWT in localStorage
-        localStorage.setItem("jwt", res.data.access_token);
-
-        // Fetch current user
-        fetchCurrentUser(res.data.access_token);
+        result = await register(fullname, email, password);
+        if (result.success) {
+          toast.success("Registration Successful!");
+          // Auto-login
+          const loginResult = await login(email, password);
+          if (loginResult.success) {
+            toast.success("Logged in automatically!");
+          } else {
+            toast.error(loginResult.error || "Auto-login failed");
+          }
+        } else {
+          toast.error(result.error || "Registration failed");
+        }
       }
     } catch (err) {
-      console.error(err.response?.data || err.message);
-      alert(err.response?.data?.detail || "Something went wrong");
+      toast.error("An unexpected error occurred");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("jwt");
-    setUser(null);
-    setIsLogin(false);
-    setEmail("");
-    setPassword("");
-    setFullName("");
-    alert("Logged out successfully");
-  };
+  if (user) {
+    return (
+      <div className="flex flex-col lg:flex-row h-screen bg-[#eee2d9] items-center justify-center">
+        <div className="w-full max-w-md border-2 border-gray-300 rounded-xl p-6 bg-[#eee2d9] shadow-lg text-center">
+          <h2 className="text-xl font-semibold mb-2">Hello, {user.fullname}</h2>
+          <p className="mb-2">Email: {user.email}</p>
+          <p className="text-green-600 mb-4">You are successfully logged in!</p>
+          <button
+            onClick={() => (window.location.href = "/")}
+            className="w-full bg-[#A24C1D] text-white py-2 rounded hover:scale-105 transition-transform"
+          >
+            Go to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen bg-[#eee2d9] relative overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-screen bg-[#eee2d9]">
       {/* Left Kolam Image */}
-      <div className="lg:w-1/2 hidden lg:block flex justify-center items-center bg-[#eee2d9]">
+      <div className="lg:w-1/2 hidden lg:flex justify-center items-center bg-[#eee2d9]">
         <img
           src={kolam2}
           alt="kolam background"
@@ -89,106 +83,108 @@ const Auth = () => {
         />
       </div>
 
-      {/* Absolute decorative Kolam */}
-      <img
-        src={kolamImg}
-        alt="kolam decorative"
-        className="hidden lg:block absolute top-20 right-20 w-60 h-60 object-cover z-0 absolute top-[10px] right-[480px]"
-      />
-
       {/* Auth Form */}
-      <div className="lg:w-1/2 flex justify-center items-center p-6 absolute top-[100px] right-0">
-        <div className="w-full max-w-md border-[2px] border-gray-300 rounded-xl p-6 bg-[#eee2d9] shadow-lg z-10">
-          {!user ? (
-            <>
-              <h1 className="text-2xl font-semibold text-center mb-4">
-                {isLogin ? "WELCOME BACK" : "CREATE ACCOUNT"}
-              </h1>
-              <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-                {!isLogin && (
-                  <div>
-                    <label htmlFor="fullName" className="block mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      id="fullName"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter Your Full Name"
-                      className="w-full rounded p-2 bg-gray-200 outline-none border-b-[2px] border-gray-400"
-                    />
-                  </div>
-                )}
+      <div className="lg:w-1/2 flex justify-center items-center p-6 relative">
+        <div className="w-full max-w-md border-2 border-gray-300 p-6 bg-[#eee2d9] shadow-lg relative z-10">
+          {/* <img
+            src={kolamImg}
+            alt=""
+            className="absolute hidden lg:block h-1/2 left-[-100px] top-[-100px] z-20"
+          /> */}
 
-                <div>
-                  <label htmlFor="email" className="block mb-1">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter Your Email"
-                    className="w-full rounded p-2 bg-gray-200 outline-none border-b-[2px] border-gray-400"
-                  />
-                </div>
+          <h1 className="text-2xl font-semibold text-center mb-4">
+            {isLogin ? "WELCOME BACK" : "CREATE ACCOUNT"}
+          </h1>
 
-                <div>
-                  <label htmlFor="password" className="block mb-1">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter Your Password"
-                    className="w-full rounded p-2 bg-gray-200 outline-none border-b-[2px] border-gray-400"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full bg-black text-white p-2 rounded hover:scale-105 transition-transform"
-                >
-                  {isLogin ? "Sign In" : "Sign Up"}
-                </button>
-              </form>
-
-              <div className="flex items-center gap-2 my-4 w-full">
-                <hr className="flex-1 border-gray-400" />
-                <span className="text-gray-500">or</span>
-                <hr className="flex-1 border-gray-400" />
-              </div>
-
-              <button className="w-full border-2 border-gray-300 rounded p-2 flex justify-center items-center gap-2 hover:scale-105 transition-transform">
-                <FontAwesomeIcon icon={faGoogle} className="text-red-600" />
-                {isLogin ? "Sign In with Google" : "Sign Up with Google"}
-              </button>
-
-              <p
-                className="mt-4 text-center text-blue-600 font-semibold cursor-pointer"
-                onClick={() => setIsLogin(!isLogin)}
-              >
-                {isLogin
-                  ? "Don't have an account? Register"
-                  : "Already have an account? Sign In"}
-              </p>
-            </>
-          ) : (
-            <div className="text-center">
-              <h2 className="text-xl font-semibold mb-4">Hello, {user.fullname}</h2>
-              <p className="mb-4">Email: {user.email}</p>
-              <button
-                onClick={handleLogout}
-                className="w-full bg-red-600 text-white p-2 rounded hover:scale-105 transition-transform"
-              >
-                Logout
-              </button>
+          {error && (
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-3 text-sm">
+              {error}
             </div>
           )}
+
+          <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+            {!isLogin && (
+              <div>
+                <label htmlFor="fullname" className="block mb-1 text-sm">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  id="fullname"
+                  value={fullname}
+                  onChange={(e) => setFullname(e.target.value)}
+                  placeholder="Enter Your Full Name"
+                  className="w-full rounded p-2 bg-gray-200 outline-none border-b-2 border-gray-400 text-sm"
+                  required
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="block mb-1 text-sm">
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter Your Email"
+                className="w-full rounded p-2 bg-gray-200 outline-none border-b-2 border-gray-400 text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block mb-1 text-sm">
+                Password
+              </label>
+              <input
+                type="password"
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter Your Password"
+                className="w-full rounded p-2 bg-gray-200 outline-none border-b-2 border-gray-400 text-sm"
+                required
+                minLength={6}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-black text-white py-2 rounded hover:scale-105 transition-transform disabled:opacity-50"
+            >
+              {loading ? "Processing..." : isLogin ? "Sign In" : "Sign Up"}
+            </button>
+          </form>
+
+          <div className="flex items-center gap-2 my-3 w-full">
+            <hr className="flex-1 border-gray-400" />
+            <span className="text-gray-500 text-sm">or</span>
+            <hr className="flex-1 border-gray-400" />
+          </div>
+
+          <button
+            type="button"
+            className="w-full border-2 border-gray-300 rounded py-2 flex justify-center items-center gap-2 text-sm hover:scale-105 transition-transform"
+          >
+            <FontAwesomeIcon icon={faGoogle} className="text-red-600" />
+            {isLogin ? "Sign In with Google" : "Sign Up with Google"}
+          </button>
+
+          <p
+            className="mt-3 text-center text-blue-600 font-semibold text-sm cursor-pointer hover:underline"
+            onClick={() => {
+              setIsLogin(!isLogin);
+              setError("");
+            }}
+          >
+            {isLogin
+              ? "Don't have an account? Register"
+              : "Already have an account? Sign In"}
+          </p>
         </div>
       </div>
     </div>

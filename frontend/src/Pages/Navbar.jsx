@@ -1,7 +1,6 @@
 import React, { useState, useContext } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faMagnifyingGlass,
   faCartShopping,
   faUser,
   faSliders,
@@ -9,12 +8,18 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { NavLink } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
+import { toast } from "react-toastify";
 
 const Navbar = () => {
   const [visible, setVisible] = useState(false);
-  const { cartItems } = useContext(ShopContext);
+  const { cartItems, logout } = useContext(ShopContext);
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Logged out successfully!");
+  };
 
   return (
     <>
@@ -31,27 +36,24 @@ const Navbar = () => {
 
         {/* Links */}
         <div className="hidden md:flex space-x-8 text-[#4C290C] font-semibold text-lg">
-          <NavLink
-            to="/"
-            className="hover:text-[#A24C1D] transition-colors duration-300"
-          >
+          <NavLink to="/" className="hover:text-[#A24C1D] transition-colors">
             Home
           </NavLink>
           <NavLink
             to="/collection"
-            className="hover:text-[#A24C1D] transition-colors duration-300"
+            className="hover:text-[#A24C1D] transition-colors"
           >
             Collection
           </NavLink>
           <NavLink
             to="/kolam"
-            className="hover:text-[#A24C1D] transition-colors duration-300"
+            className="hover:text-[#A24C1D] transition-colors"
           >
             Analyze Kolams
           </NavLink>
           <NavLink
             to="/about"
-            className="hover:text-[#A24C1D] transition-colors duration-300"
+            className="hover:text-[#A24C1D] transition-colors"
           >
             About
           </NavLink>
@@ -59,7 +61,6 @@ const Navbar = () => {
 
         {/* Icons */}
         <div className="flex items-center gap-5 relative">
-
           {/* Cart */}
           <NavLink to="/cart" className="relative">
             <FontAwesomeIcon
@@ -73,7 +74,7 @@ const Navbar = () => {
             )}
           </NavLink>
 
-          {/* User */}
+          {/* User Dropdown */}
           <div className="relative group">
             <FontAwesomeIcon
               icon={faUser}
@@ -86,7 +87,12 @@ const Navbar = () => {
               <NavLink to="/api/auth" className="hover:text-[#A24C1D] mb-1">
                 Sign Up
               </NavLink>
-              <p className="hover:text-[#A24C1D] cursor-pointer">Logout</p>
+              <p
+                className="hover:text-[#A24C1D] cursor-pointer"
+                onClick={handleLogout}
+              >
+                Logout
+              </p>
             </div>
           </div>
 
@@ -129,18 +135,18 @@ const Navbar = () => {
             Collection
           </NavLink>
           <NavLink
+            to="/kolam"
+            onClick={() => setVisible(false)}
+            className="hover:text-[#A24C1D] transition-colors"
+          >
+            Analyze Kolams
+          </NavLink>
+          <NavLink
             to="/about"
             onClick={() => setVisible(false)}
             className="hover:text-[#A24C1D] transition-colors"
           >
             About
-          </NavLink>
-          <NavLink
-            to="/contact"
-            onClick={() => setVisible(false)}
-            className="hover:text-[#A24C1D] transition-colors"
-          >
-            Contact
           </NavLink>
         </div>
       </div>

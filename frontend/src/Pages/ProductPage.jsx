@@ -1,15 +1,14 @@
 import React, { useContext } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
-import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 const ProductPage = () => {
   const { id } = useParams();
-  const { products, addToCart } = useContext(ShopContext);
+  const { products, addToCart, user } = useContext(ShopContext);
   const navigate = useNavigate();
 
-  // Find the product by id
-  const product = products.find((p) => p.id === parseInt(id));
+  const product = products.find((p) => p.id === id);
 
   if (!product) {
     return (
@@ -19,13 +18,30 @@ const ProductPage = () => {
     );
   }
 
-  const discount = 0.1; // 10% discount
+  const discount = 0.1;
   const discountedPrice = Math.round(product.price * (1 - discount));
-
-  // Related products based on the same category, excluding current product
   const relatedProducts = products.filter(
     (p) => p.category === product.category && p.id !== product.id
   );
+
+  const handleAddToCart = () => {
+    if (!user) {
+      toast.error("Please login to add items to cart!");
+      return;
+    }
+    addToCart(product);
+    toast.success("Product added to cart!");
+  };
+
+  const handleBuyNow = () => {
+    if (!user) {
+      toast.error("Please login to buy products!");
+      return;
+    }
+    addToCart(product);
+    toast.success("Product added to cart! Redirecting to checkout...");
+    navigate("/cart");
+  };
 
   return (
     <div className="bg-[#EDE1D8] min-h-screen font-sans text-[#4C290C] p-6 flex flex-col items-center">
@@ -37,7 +53,7 @@ const ProductPage = () => {
         <img
           src={product.image}
           alt={product.name}
-          className="w-full md:w-1/2 h-[500px] object-cover"
+          className="w-full md:w-1/2 h-[300px] md:h-[500px] object-contain md:object-cover"
         />
         <div className="flex flex-col gap-4">
           <div>
@@ -55,26 +71,23 @@ const ProductPage = () => {
           </div>
           <p className="w-full h-[1px] bg-gray-500"></p>
           <p className="mb-4">{product.desc}</p>
+
           <button
-            onClick={() => addToCart(product)}
+            onClick={handleAddToCart}
             className="bg-[#A24C1D] text-white px-4 py-2 hover:bg-[#872f0c] transition"
           >
             Add to Cart
           </button>
 
           <button
-            onClick={() => {
-              addToCart(product);
-              navigate("/cart");
-            }}
-            className="bg-[#000] text-white px-4 py-2 hover:bg-[#fff] hover:text-[#000] transition"
+            onClick={handleBuyNow}
+            className="bg-[#000] text-white px-4 py-2 hover:bg-[#fff] hover:text-[#000] transition mt-2"
           >
             Buy Now
           </button>
         </div>
       </div>
 
-      {/* Related Products Section */}
       {relatedProducts.length > 0 && (
         <div className="mt-12 w-full max-w-7xl">
           <h2 className="text-2xl font-bold mb-6">Related Products</h2>
@@ -84,7 +97,7 @@ const ProductPage = () => {
                 p.price * (1 - discount)
               );
               return (
-                <Link to={`/product/${p.id}`} key={p.id}>
+                <Link to={`/product/${p.id}`} key={p._id}>
                   <div className="bg-[#F1E8E1] shadow-md hover:shadow-xl transition transform hover:-translate-y-2 border-0">
                     <img
                       src={p.image}

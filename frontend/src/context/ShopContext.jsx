@@ -1,123 +1,191 @@
-import React, { createContext, useState } from "react";
-
-// Sample products (move this here)
-
-const productsData = [
-  {
-    id: 1,
-    name: "Kolam Printed Clay Pot",
-    category: "Pots",
-    price: 1200,
-    image:
-      "https://www.mudfingers.com/cdn/shop/products/01_cd5010ff-add4-4027-915e-dbe588fca354_1200x1600.jpg?v=1609993530",
-    desc: "Handcrafted clay pot with traditional Kolam design, perfect for home décor.",
-    seller: "MudFingers Artisans",
-  },
-  {
-    id: 2,
-    name: "Kolam Design Bedsheet",
-    category: "Bedsheets",
-    price: 1800,
-    image:
-      "https://www.jaipurfabric.com/cdn/shop/files/dbs81772-798154_l.jpg?v=1722005940",
-    desc: "Soft cotton bedsheet with vibrant Kolam pattern, ideal for a cozy bedroom.",
-    seller: "Jaipur Fabrics",
-  },
-  {
-    id: 3,
-    name: "Kolam Pattern Saree",
-    category: "Clothes",
-    price: 2500,
-    image:
-      "https://yourstore.io/api/uploads/655841a28de10c6f4819daf4/products/1736321354212-157390.webp",
-    desc: "Elegant saree featuring intricate Kolam motifs, suitable for festive occasions.",
-    seller: "YourStore Collections",
-  },
-  {
-    id: 4,
-    name: "Decorative Kolam Pot",
-    category: "Pots",
-    price: 1500,
-    image: "https://i.postimg.cc/sGZZmv2m/unnamed.png",
-    desc: "Decorative pot with colorful Kolam patterns, perfect for gifting.",
-    seller: "Artisan Creations",
-  },
-  {
-    id: 5,
-    name: "Kolam Cotton Door Curtain",
-    category: "Bedsheets",
-    price: 2000,
-    image:
-      "https://brownliving.in/cdn/shop/files/sustainable-kollam-cotton-door-curtain-7-x4-ft-set-of-2-by-playful-stitches-at-brownliving-986648.png?v=1748607899&width=1200",
-    desc: "Eco-friendly cotton door curtain featuring traditional Kolam designs.",
-    seller: "BrownLiving",
-  },
-  {
-    id: 6,
-    name: "Kolam Kurti",
-    category: "Clothes",
-    price: 2200,
-    image:
-      "https://m.media-amazon.com/images/I/61sKP00bvPS.jpg_BO30,255,255,255_UF900,850_SR1910,1000,0,C_QL100_.jpg",
-    desc: "Comfortable Kurti with artistic Kolam prints, perfect for casual wear.",
-    seller: "Amazon Fashion",
-  },
-];
+import React, { createContext, useState, useEffect, useContext } from "react";
+import api from "../api";
+import axios from "axios";
 
 export const ShopContext = createContext();
 
 export const ShopProvider = ({ children }) => {
-  const [products, setProducts] = useState(productsData);
+  const [products, setProducts] = useState([]);
   const [cartItems, setCartItems] = useState([]);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Add item to cart
-  const addToCart = (product) => {
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      } else {
-        return [...prev, { ...product, quantity: 1 }];
+  // Check if user is logged in on app start
+  useEffect(() => {
+    checkAuthStatus();
+    fetchProducts();
+  }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (token) {
+        const response = await api.get("/api/me");
+        setUser(response.data);
+        await fetchCart();
       }
+    } catch (error) {
+      console.error("Auth check failed:", error);
+      localStorage.removeItem("token");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const response = await api.get("/api/products");
+      setProducts(response.data);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+  const fetchCart = async () => {
+    try {
+      const response = await api.get("/api/cart/");
+      setCartItems(response.data.items || []);
+    } catch (error) {
+      console.error(
+        "Error fetching cart:",
+        error.response?.data || error.message
+      );
+      setCartItems([]);
+    }
+  };
+
+  const login = async (email, password) => {
+    try {
+      const response = await api.post("/api/login", { email, password });
+      const { access_token, user: userData } = response.data;
+
+      localStorage.setItem("token", access_token);
+      setUser(userData);
+      await fetchCart();
+
+      return { success: true, user: userData };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.detail || "Login failed",
+      };
+    }
+  };
+
+  const register = async (fullname, email, password) => {
+    try {
+      const response = await api.post("/api/register", {
+        fullname,
+        email,
+        password,
+      });
+      return { success: true, message: response.data.message };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.detail || "Registration failed",
+      };
+    }
+  };
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    setUser(null);
+    setCartItems([]);
+  };
+
+  const addToCart = async (product, quantity = 1) => {
+    if (!user) {
+      alert("Please login to add items to cart");
+      return;
+    }
+
+    try {
+      await api.post("/api/cart/add", {
+        product_id: product.id,
+        quantity: quantity,
+      });
+      await fetchCart(); // Refresh cart after adding
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      alert(error.response?.data?.detail || "Failed to add to cart");
+    }
+  };
+
+  const removeFromCart = async (productId) => {
+    try {
+      await api.delete(`/api/cart/remove/${productId}`);
+      setCartItems((prev) =>
+        prev.filter((item) => item.product_id !== productId)
+      );
+    } catch (error) {
+      console.error("Error removing from cart:", error);
+    }
+  };
+
+const updateQuantity = async (productId, newQuantity) => {
+  try {
+    const response = await api.put(`/api/cart/update/${productId}`, {
+      quantity: newQuantity,
     });
-  };
 
-  // Remove item from cart
-  const removeFromCart = (id) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  // Update quantity
-  const updateQuantity = (id, quantity) => {
-    if (quantity < 1) return;
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: quantity } : item
+    // Use consistent state update
+    setCartItems(prev => 
+      prev.map(item => 
+        item.product_id === productId 
+          ? { ...item, quantity: newQuantity } 
+          : item
       )
     );
-  };
+  } catch (error) {
+    console.error("Error updating quantity:", error);
+    throw error; // Let components handle the error
+  }
+};
 
-  const addProduct = (product) => {
-    setProducts((prev) => [...prev, product]);
+  const checkout = async () => {
+    try {
+      await api.post("/api/checkout/");
+      setCartItems([]);
+      alert("Order placed successfully!");
+      return { success: true };
+    } catch (error) {
+      console.error("Checkout error:", error);
+      return {
+        success: false,
+        error: error.response?.data?.detail || "Checkout failed",
+      };
+    }
   };
 
   return (
     <ShopContext.Provider
       value={{
         products,
-        setProducts,
         cartItems,
+        user,
+        loading,
+        login,
+        register,
+        logout,
         addToCart,
         removeFromCart,
+        cartItems,
+        setCartItems,
         updateQuantity,
-        addProduct,
+        checkout,
+        fetchCart,
       }}
     >
       {children}
     </ShopContext.Provider>
   );
+};
+
+export const useShop = () => {
+  const context = useContext(ShopContext);
+  if (!context) {
+    throw new Error("useShop must be used within a ShopProvider");
+  }
+  return context;
 };

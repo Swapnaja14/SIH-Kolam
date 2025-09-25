@@ -1,40 +1,43 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useContext } from "react";
 import { Link } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
-import axios from "axios";
+import { toast } from "react-toastify";
 
 const Collection = () => {
-  const { addToCart } = useContext(ShopContext);
-  const [products, setProducts] = useState([]);
+  const { products, addToCart, user } = useContext(ShopContext);
   const [search, setSearch] = useState("");
   const [selectedCategories, setSelectedCategories] = useState([]);
 
   const categories = ["Pots", "Bedsheets", "Clothes"];
-  const discount = 0.1; // 10% discount
+  const discount = 0.1;
 
-  // Fetch products from backend
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const params = {};
-        if (selectedCategories.length === 1) params.category = selectedCategories[0];
-        if (search) params.search = search;
-
-        const res = await axios.get("http://localhost:8000/product/", { params });
-        setProducts(res.data);
-      } catch (err) {
-        console.error("Failed to fetch products:", err);
-      }
-    };
-
-    fetchProducts();
-  }, [search, selectedCategories]);
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory =
+      selectedCategories.length === 0 || selectedCategories.includes(product.category);
+    const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
 
   const handleCategoryChange = (category) => {
     if (selectedCategories.includes(category)) {
       setSelectedCategories(selectedCategories.filter((c) => c !== category));
     } else {
       setSelectedCategories([...selectedCategories, category]);
+    }
+  };
+
+  const handleAddToCart = (product) => {
+    if (!user) {
+      toast.error("Please login to add items to cart");
+      return;
+    }
+
+    try {
+      addToCart(product, 1);
+      toast.success(`${product.name} added to cart!`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to add to cart. Try again.");
     }
   };
 
@@ -57,8 +60,8 @@ const Collection = () => {
               <span>{category}</span>
             </label>
           ))}
-          <p className="w-full h-[1.5px] bg-gray-400 my-10"></p>
-          <div className="bg-[#F1E8E1] p-4 rounded-xl shadow-md w-full md:w-auto">
+          <div className="w-full h-[1.5px] bg-gray-400 my-6"></div>
+          <div className="bg-[#F1E8E1] p-4 rounded-xl shadow-md">
             <h3 className="font-semibold text-lg mb-2">Sell Your Kolam Items</h3>
             <p className="text-sm text-gray-600 mb-3">
               Are you an artisan or want to sell kolam printed products? Click below to start selling.
@@ -87,15 +90,15 @@ const Collection = () => {
 
           {/* Products Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {products.length > 0 ? (
-              products.map((product) => {
+            {filteredProducts.length > 0 ? (
+              filteredProducts.map((product) => {
                 const discountedPrice = Math.round(product.price * (1 - discount));
                 return (
                   <div
-                    key={product.id || product._id} // _id from MongoDB
+                    key={product.id}
                     className="bg-[#F1E8E1] shadow-md hover:shadow-xl transition transform hover:-translate-y-2 flex flex-col"
                   >
-                    <Link to={`/product/${product._id}`}>
+                    <Link to={`/product/${product.id}`}>
                       <img
                         src={product.image}
                         alt={product.name}
@@ -112,13 +115,13 @@ const Collection = () => {
                       </div>
                       <div className="mt-auto flex flex-col gap-2">
                         <button
-                          onClick={() => addToCart(product)}
+                          onClick={() => handleAddToCart(product)}
                           className="bg-[#A24C1D] text-white px-4 py-2 rounded hover:bg-[#872f0c] transition"
                         >
                           Add to Cart
                         </button>
                         <Link
-                          to={`/product/${product._id}`}
+                          to={`/product/${product.id}`}
                           className="text-[#A24C1D] font-semibold text-center hover:underline"
                         >
                           Click to Explore
@@ -129,9 +132,7 @@ const Collection = () => {
                 );
               })
             ) : (
-              <p className="col-span-full text-center text-[#4C290C] text-lg">
-                No products found
-              </p>
+              <p className="col-span-full text-center text-[#4C290C] text-lg">No products found</p>
             )}
           </div>
         </div>
