@@ -1,4 +1,6 @@
 import React from "react";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { Routes, Route } from "react-router-dom";
 import Auth from "./Pages/Auth.jsx";
 import Home from "./Pages/Home.jsx";
@@ -28,9 +30,20 @@ const App = () => {
         <Route path="/payment" element={<PaymentPage />} />
         <Route path="/thank-you" element={<ThankYou />} />
         <Route path="/api/auth" element={<Auth />} />
-
         <Route path="/kolam" element={<KolamAnalyzer />} />
       </Routes>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
+
       <Footer />
     </ShopProvider>
   );

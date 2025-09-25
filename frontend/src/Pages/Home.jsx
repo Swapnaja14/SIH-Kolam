@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
+import pattern from "../assets/AI-Generated-Pattern.png";
+import pottery from "../assets/Mathematical Pottery.png";
+import saree from "../assets/Sacred Geometry Saree image.png";
+import { useNavigate } from "react-router-dom";
 
 const Home = () => {
+  const navigate = useNavigate();
   const [activeDot, setActiveDot] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -15,7 +20,7 @@ const Home = () => {
       id: 1,
       title: "Sacred Geometry Saree",
       price: "₹4,299",
-      image: "https://images.unsplash.com/photo-1610030461379-9db0b7c6a3d3?auto=format&fit=crop&w=400&h=500&q=80",
+      image:  saree, // "https://images.unsplash.com/photo-1610030461379-9db0b7c6a3d3?auto=format&fit=crop&w=400&h=500&q=80",
       artisan: "Weavers of Tamil Nadu",
       pattern: "Traditional Pulli Kolam"
     },
@@ -23,7 +28,7 @@ const Home = () => {
       id: 2,
       title: "Mathematical Pottery",
       price: "₹2,499",
-      image: "https://images.unsplash.com/photo-1589310243389-5c43283f84f4?auto=format&fit=crop&w=400&h=500&q=80",
+      image: pattern,//"https://images.unsplash.com/photo-1589310243389-5c43283f84f4?auto=format&fit=crop&w=400&h=500&q=80",
       artisan: "Clay Artisans Collective",
       pattern: "Fractal Design Series"
     },
@@ -31,7 +36,7 @@ const Home = () => {
       id: 3,
       title: "Algorithmic Textiles",
       price: "₹3,599",
-      image: "https://images.unsplash.com/photo-1616628182501-45c776f3a7d2?auto=format&fit=crop&w=400&h=500&q=80",
+      image: pottery, //"https://images.unsplash.com/photo-1616628182501-45c776f3a7d2?auto=format&fit=crop&w=400&h=500&q=80",
       artisan: "Digital Weave Studio",
       pattern: "AI-Generated Pattern"
     }
@@ -93,7 +98,7 @@ const Home = () => {
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
             <button className="group relative overflow-hidden bg-[#4C290C] text-[#EFD591] px-8 py-4 rounded-full font-semibold hover:scale-105 transition-transform duration-300">
-              <span className="relative z-10">Begin Kolam Journey</span>
+              <span className="relative z-10" onClick={()=> navigate("/kolam")} >Analyse Kolam Designs</span>
               <div className="absolute inset-0 bg-[#A24C1D] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
             </button>
             <button className="flex items-center gap-2 text-[#4C290C] hover:text-[#A24C1D] transition-colors duration-300">
@@ -229,16 +234,12 @@ const Home = () => {
                     </div>
                   </div>
                   
-                  <div className="p-6">
+                  <div className="px-6 py-2">
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="text-xl font-bold text-[#4C290C]">{item.title}</h3>
                       <span className="text-2xl font-bold text-[#A24C1D]">{item.price}</span>
                     </div>
                     <p className="text-sm text-[#262624] mb-4">by {item.artisan}</p>
-                    
-                    <button className="w-full bg-gradient-to-r from-[#4C290C] to-[#A24C1D] text-white py-3 rounded-full font-semibold hover:scale-105 transition-transform duration-300">
-                      Acquire Pattern
-                    </button>
                   </div>
                 </div>
 
@@ -255,7 +256,7 @@ const Home = () => {
             <div className="inline-block bg-gradient-to-r from-white/50 to-white/20 backdrop-blur-sm rounded-2xl p-8 border border-white/30">
               <h3 className="text-2xl font-bold mb-4">Are you a mathematical artist?</h3>
               <p className="mb-6 max-w-2xl">Join our algorithm. Transform your traditional patterns into AI-assisted masterpieces.</p>
-              <button className="bg-[#4C290C] text-[#EFD591] px-8 py-3 rounded-full font-semibold hover:scale-105 transition-transform duration-300">
+              <button className="bg-[#4C290C] text-[#EFD591] px-8 py-3 rounded-full font-semibold hover:scale-105 transition-transform duration-300" onClick={()=> navigate("/collection")}>
                 Become a Digital Artisan
               </button>
             </div>
